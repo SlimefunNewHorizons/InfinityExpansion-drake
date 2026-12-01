@@ -37,4 +37,19 @@ class VirtualFarmProtectionTest {
         assertFalse(VirtualFarmProtection.shouldCancelEntityChange(
                 Material.GRASS_BLOCK, Material.AIR, "BASIC_VIRTUAL_FARM"));
     }
+
+    @Test
+    void deniesHoeAndShovelOnlyOnVirtualFarms() {
+        assertTrue(VirtualFarmProtection.shouldDenyToolUse(
+                Material.GRASS_BLOCK, Material.DIAMOND_HOE, "BASIC_VIRTUAL_FARM"));
+        assertTrue(VirtualFarmProtection.shouldDenyToolUse(
+                Material.GRASS_BLOCK, Material.NETHERITE_SHOVEL, "BASIC_VIRTUAL_FARM"));
+
+        assertFalse(VirtualFarmProtection.shouldDenyToolUse(
+                Material.GRASS_BLOCK, Material.DIAMOND_HOE, null));
+        assertFalse(VirtualFarmProtection.shouldDenyToolUse(
+                Material.GRASS_BLOCK, Material.BONE_MEAL, "BASIC_VIRTUAL_FARM"));
+        assertFalse(VirtualFarmProtection.shouldDenyToolUse(
+                Material.GRASS_BLOCK, null, "BASIC_VIRTUAL_FARM"));
+    }
 }

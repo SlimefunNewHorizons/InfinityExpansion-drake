@@ -7,15 +7,20 @@ import javax.annotation.Nullable;
 import me.mrCookieSlime.Slimefun.api.BlockStorage;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockFadeEvent;
 import org.bukkit.event.entity.EntityChangeBlockEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.ItemStack;
 
 /**
  * Prevents placed Virtual Farm machines (grass block and nylium variants) from
- * decaying into dirt or netherrack when covered by other blocks or grazed.
+ * decaying into dirt or netherrack when covered by other blocks or grazed, and
+ * from being tilled into farmland or flattened into a dirt path.
  */
 public final class VirtualFarmProtection implements Listener {
 
@@ -49,6 +54,18 @@ public final class VirtualFarmProtection implements Listener {
                 && isVirtualFarmId(slimefunId);
     }
 
+    static boolean isConvertingTool(@Nullable Material tool) {
+        return tool != null && (tool.name().endsWith("_HOE") || tool.name().endsWith("_SHOVEL"));
+    }
+
+    static boolean shouldDenyToolUse(
+            @Nullable Material blockType,
+            @Nullable Material tool,
+            @Nullable String slimefunId
+    ) {
+        return isProtectedFarmMaterial(blockType) && isConvertingTool(tool) && isVirtualFarmId(slimefunId);
+    }
+
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onBlockFade(BlockFadeEvent event) {
         Block block = event.getBlock();
@@ -70,6 +87,21 @@ public final class VirtualFarmProtection implements Listener {
         String id = BlockStorage.getLocationInfo(block.getLocation(), "id");
         if (shouldCancelEntityChange(block.getType(), event.getTo(), id)) {
             event.setCancelled(true);
+        }
+    }
+
+    // Not ignoreCancelled: a denied block use (sneak-click) still lets the held tool act.
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onToolUse(PlayerInteractEvent event) {
+        Block block = event.getClickedBlock();
+        ItemStack item = event.getItem();
+        if (event.getAction() != Action.RIGHT_CLICK_BLOCK || block == null || item == null
+                || !isProtectedFarmMaterial(block.getType()) || !isConvertingTool(item.getType())) {
+            return;
+        }
+        String id = BlockStorage.getLocationInfo(block.getLocation(), "id");
+        if (shouldDenyToolUse(block.getType(), item.getType(), id)) {
+            event.setUseItemInHand(Event.Result.DENY);
         }
     }
 }
